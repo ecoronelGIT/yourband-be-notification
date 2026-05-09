@@ -1,15 +1,15 @@
 # yourband-be-notification
 
-Microservicio de notificaciones en tiempo real para la plataforma **YourBand** — red social para músicos.
+Real-time notification microservice for the **YourBand** platform — a social network for musicians.
 
-## ¿Qué hace?
+## What does it do?
 
-- Recibe eventos de otros microservicios (likes, comentarios, nuevos seguidores, nuevos posts)
-- Entrega notificaciones en tiempo real al usuario vía **WebSocket**
-- Expone API REST para consultar, paginar y marcar como leídas
-- Evita auto-notificaciones (no notifica si el actor es el mismo usuario)
+- Receives events from other microservices (likes, comments, new followers, new posts)
+- Delivers notifications in real time to users via **WebSocket**
+- Exposes a REST API to list, paginate, and mark notifications as read
+- Prevents self-notifications (does not notify if the actor is the same user)
 
-## Arquitectura general
+## Architecture
 
 ```mermaid
 graph TD
@@ -21,45 +21,45 @@ graph TD
     GW -->|/notification/**| NOTIF
 ```
 
-## Flujo de una notificación
+## Notification Flow
 
 ```mermaid
 sequenceDiagram
     participant POST as be-post
     participant NOTIF as be-notification
     participant WS as WebSocket Sink
-    participant FE as Angular (usuario)
+    participant FE as Angular (user)
 
     POST->>NOTIF: POST /notification/v1/notifications/internal
-    NOTIF->>NOTIF: Verificar actorId != userId
+    NOTIF->>NOTIF: Check actorId != userId
     NOTIF->>DB: INSERT notification
-    NOTIF->>WS: push al sink del usuario
-    WS-->>FE: mensaje WebSocket (JSON)
-    FE->>FE: Actualiza badge + panel
+    NOTIF->>WS: push to user sink
+    WS-->>FE: WebSocket message (JSON)
+    FE->>FE: Update badge + notification panel
 ```
 
-## Tecnologías
+## Tech Stack
 
-| Tecnología | Uso |
+| Technology | Purpose |
 |---|---|
-| Java 21 | Lenguaje |
-| Spring Boot 3.3.5 | Framework principal |
-| Spring WebFlux | API reactiva (non-blocking) |
-| Spring Data R2DBC | Persistencia reactiva |
-| Project Reactor (Sinks) | Streams WebSocket por usuario |
-| PostgreSQL 16 | Base de datos (puerto 5437) |
-| Lombok | Reducción de boilerplate |
+| Java 21 | Language |
+| Spring Boot 3.3.5 | Main framework |
+| Spring WebFlux | Reactive API (non-blocking) |
+| Spring Data R2DBC | Reactive persistence |
+| Project Reactor (Sinks) | Per-user WebSocket streams |
+| PostgreSQL 16 | Database (port 5437) |
+| Lombok | Boilerplate reduction |
 | Maven | Build tool |
 
-## Endpoints REST
+## REST Endpoints
 
-| Método | Ruta | Descripción | Auth |
+| Method | Path | Description | Auth |
 |---|---|---|---|
-| `POST` | `/v1/notifications/internal` | Crear notificación (uso interno) | Sin auth |
-| `GET` | `/v1/notifications` | Listar notificaciones del usuario | X-User-Id |
-| `GET` | `/v1/notifications/unread-count` | Cantidad de no leídas | X-User-Id |
-| `PATCH` | `/v1/notifications/{id}/read` | Marcar una como leída | X-User-Id |
-| `PATCH` | `/v1/notifications/read-all` | Marcar todas como leídas | X-User-Id |
+| `POST` | `/v1/notifications/internal` | Create notification (internal use) | No auth |
+| `GET` | `/v1/notifications` | List user notifications | X-User-Id |
+| `GET` | `/v1/notifications/unread-count` | Get unread count | X-User-Id |
+| `PATCH` | `/v1/notifications/{id}/read` | Mark one as read | X-User-Id |
+| `PATCH` | `/v1/notifications/read-all` | Mark all as read | X-User-Id |
 
 ## WebSocket
 
@@ -67,20 +67,19 @@ sequenceDiagram
 ws://localhost:8080/api/notification/ws/notifications?token=<JWT>
 ```
 
-El token JWT se pasa como query param porque los navegadores no soportan headers en conexiones WebSocket.
-Cada usuario tiene su propio `Sinks.Many<String>` (unicast) en memoria.
+The JWT token is passed as a query parameter because browsers do not support custom headers in WebSocket connections. Each user has their own in-memory `Sinks.Many<String>` (unicast).
 
-## Tipos de notificación
+## Notification Types
 
-| Tipo | Descripción |
+| Type | Description |
 |---|---|
-| `POST_LIKED` | Alguien le dio like a un post de tu banda |
-| `POST_COMMENTED` | Alguien comentó un post de tu banda |
-| `BAND_NEW_FOLLOWER` | Alguien siguió tu banda |
-| `BAND_NEW_POST` | Una banda que seguís publicó algo nuevo |
-| `BAND_MEMBER_ADDED` | Fuiste agregado como miembro de una banda |
+| `POST_LIKED` | Someone liked a post from your band |
+| `POST_COMMENTED` | Someone commented on a post from your band |
+| `BAND_NEW_FOLLOWER` | Someone followed your band |
+| `BAND_NEW_POST` | A band you follow published a new post |
+| `BAND_MEMBER_ADDED` | You were added as a member of a band |
 
-## Modelo de datos
+## Data Model
 
 ```mermaid
 erDiagram
@@ -97,7 +96,7 @@ erDiagram
     }
 ```
 
-## Configuración
+## Configuration
 
 ```properties
 server.port=8085
@@ -105,13 +104,13 @@ spring.webflux.base-path=/notification
 spring.r2dbc.url=r2dbc:postgresql://localhost:5437/yourband_notification_db
 ```
 
-## Cómo correr
+## Running locally
 
 ```bash
 mvn spring-boot:run
 ```
 
-Requiere PostgreSQL corriendo en el puerto `5437`. Podés levantarlo con:
+Requires PostgreSQL running on port `5437`. Start it with:
 
 ```bash
 docker-compose up postgres-notification -d
